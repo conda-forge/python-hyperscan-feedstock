@@ -10,7 +10,7 @@ source:
     sha256: 435aac3317b502ed73b183a35a58073853920b767d2e150722877f00c89ed824
 
 build:
-  number: 0
+  number: 1
   skip: win
   # Left to itself the upstream CMakeLists.txt downloads Boost, PCRE and
   # vectorscan and builds them in-tree, which cannot work without network
@@ -22,10 +22,17 @@ build:
     # set rather than unset, scikit-build-core skips both its Ninja default and
     # its make fallback, and the build environment ships no make.
     - export CMAKE_GENERATOR=Ninja
+    # CMP0190=NEW makes FindPython run the cross-python interpreter through the
+    # (empty) Python_CROSSCOMPILING_EMULATOR that cross-python puts in
+    # CMAKE_ARGS. Upstream's cmake_minimum_required leaves it OLD, under which
+    # CMake >= 4.4.5 drops the free-threaded ABI that scikit-build-core requests
+    # when cross-compiling (cmake#28029 regressed by cmake!12622), so
+    # Development.Module is not found.
     - >
       ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
       --config-settings=cmake.define.HS_SRC_ROOT=$PREFIX/include/hs
       --config-settings=cmake.define.HS_BUILD_LIB_ROOT=$PREFIX/lib
+      --config-settings=cmake.define.CMAKE_POLICY_DEFAULT_CMP0190=NEW
 
 requirements:
   build:
@@ -58,6 +65,10 @@ tests:
       imports:
         - hyperscan
       pip_check: true
+  # On a free-threaded build, an extension that does not declare Py_mod_gil
+  # re-enables the GIL on import with a RuntimeWarning; make that fatal.
+  - script:
+      - python -W error::RuntimeWarning -c "import hyperscan"
   # vectorscan, chimera and PCRE are linked in as static archives, so a broken
   # chimera or a PCRE built without Unicode support would still import cleanly.
   # The upstream suite covers both.
