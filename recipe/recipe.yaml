@@ -65,6 +65,10 @@ tests:
       imports:
         - hyperscan
       pip_check: true
+  # On a free-threaded build, an extension that does not declare Py_mod_gil
+  # re-enables the GIL on import with a RuntimeWarning; make that fatal.
+  - script:
+      - python -W error::RuntimeWarning -c "import hyperscan"
   # vectorscan, chimera and PCRE are linked in as static archives, so a broken
   # chimera or a PCRE built without Unicode support would still import cleanly.
   # The upstream suite covers both.
