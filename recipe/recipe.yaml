@@ -22,10 +22,16 @@ build:
     # set rather than unset, scikit-build-core skips both its Ninja default and
     # its make fallback, and the build environment ships no make.
     - export CMAKE_GENERATOR=Ninja
+    # CMP0190=NEW makes FindPython run the cross-python interpreter through the
+    # (empty) Python_CROSSCOMPILING_EMULATOR that cross-python puts in
+    # CMAKE_ARGS. Upstream's cmake_minimum_required leaves it OLD, under which
+    # CMake 4.5 reports no ABI flags for a pre-set interpreter when
+    # cross-compiling, so free-threaded builds fail to find Development.Module.
     - >
       ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
       --config-settings=cmake.define.HS_SRC_ROOT=$PREFIX/include/hs
       --config-settings=cmake.define.HS_BUILD_LIB_ROOT=$PREFIX/lib
+      --config-settings=cmake.define.CMAKE_POLICY_DEFAULT_CMP0190=NEW
 
 requirements:
   build:
